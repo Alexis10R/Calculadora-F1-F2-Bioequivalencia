@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>dApp: Calculadora f1 / f2 (Clean & Robust)</title>
+<style>
+    :root {
+        --bg-dark: #0a0f18;
+        --bg-panel: #111827;
+        --text-main: #e2e8f0;
+        --text-muted: #64748b;
+        --neon-blue: #38bdf8;
+        --neon-green: #10b981;
+        --neon-red: #ef4444;
+        --neon-yellow: #f59e0b;
+        --border-color: #1e293b;
+    }
+
+    body { font-family: 'Segoe UI', system-ui, sans-serif; background-color: var(--bg-dark); color: var(--text-main); margin: 0; padding: 20px; box-sizing: border-box; }
+    .dapp-container { max-width: 850px; margin: 0 auto; background: var(--bg-panel); border-radius: 12px; padding: 30px; position: relative; box-shadow: 0 10px 30px rgba(0,0,0,0.5); border: 1px solid var(--border-color); }
+    
+    .header-bar { border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 25px; position: relative; }
+    .header-bar h1 { margin: 0; font-size: 1.4em; font-family: monospace; color: var(--neon-blue); letter-spacing: 1px; }
+    .header-bar p { margin: 4px 0 0 0; font-size: 0.85em; color: var(--text-muted); }
+
+    .btn-hub { position: absolute; top: 0; right: 0; color: var(--text-muted); font-size: 0.8em; text-decoration: none; border: 1px solid var(--border-color); padding: 4px 10px; border-radius: 4px; transition: 0.2s; font-family: monospace; }
+    .btn-hub:hover { color: var(--neon-yellow); border-color: var(--neon-yellow); }
+
+    /* TABLA MINIMALISTA */
+    .table-container { overflow-x: auto; margin-bottom: 15px; }
+    table { width: 100%; border-collapse: collapse; text-align: center; font-size: 0.9em; }
+    th { color: var(--text-muted); font-weight: normal; padding: 10px; border-bottom: 1px solid var(--border-color); font-size: 0.85em; }
+    td { padding: 8px 10px; border-bottom: 1px solid rgba(30, 41, 59, 0.4); }
+    
+    .input-table { width: 100%; background: transparent; border: none; border-bottom: 1px solid var(--border-color); color: #fff; padding: 6px; text-align: center; font-family: monospace; font-size: 1em; transition: 0.2s; outline: none; }
+    .input-table:focus { border-bottom-color: var(--neon-blue); background: rgba(56, 189, 248, 0.05); }
+    .auto-calc { font-family: monospace; color: var(--text-muted); }
+    
+    /* BOTONES */
+    .btn-delete { background: transparent; border: none; color: var(--text-muted); cursor: pointer; font-size: 1.2em; transition: 0.2s; padding: 0 5px; }
+    .btn-delete:hover { color: var(--neon-red); }
+    
+    .btn-add-row { background: transparent; border: 1px dashed var(--border-color); color: var(--text-muted); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 0.85em; transition: 0.2s; display: block; width: 100%; margin-bottom: 25px; }
+    .btn-add-row:hover { border-color: var(--neon-blue); color: var(--neon-blue); }
+
+    .btn-help { background: transparent; border: 1px solid var(--text-muted); color: var(--text-muted); cursor: pointer; font-size: 0.75em; border-radius: 50%; width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; margin-left: 4px; padding: 0; }
+    .btn-help:hover { border-color: var(--neon-yellow); color: var(--neon-yellow); }
+
+    .btn-compute { background: rgba(16, 185, 129, 0.1); border: 1px solid var(--neon-green); color: var(--neon-green); padding: 10px 24px; border-radius: 6px; cursor: pointer; font-family: monospace; font-weight: bold; transition: 0.2s; display: block; margin: 0 auto; }
+    .btn-compute:hover { background: var(--neon-green); color: #000; }
+    
+    /* PANEL RESULTADOS */
+    .lcd-results { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 25px; }
+    .factor-box { text-align: center; padding: 20px; border-radius: 8px; background: rgba(0,0,0,0.2); border: 1px solid var(--border-color); transition: 0.3s; }
+    .factor-title { font-size: 0.8em; color: var(--text-muted); letter-spacing: 1px; text-transform: uppercase; }
+    .factor-value { font-family: 'Courier New', monospace; font-size: 2.8em; font-weight: bold; margin: 5px 0; color: var(--text-main); }
+    .factor-status { font-size: 0.8em; font-weight: bold; color: var(--text-muted); }
+    
+    .dictamen-panel { grid-column: 1 / span 2; padding: 15px 0 0 0; font-size: 0.9em; line-height: 1.5; color: var(--text-muted); border-top: 1px solid var(--border-color); margin-top: 10px; }
+
+    .pass { color: var(--neon-green) !important; }
+    .fail { color: var(--neon-red) !important; }
+
+    /* PANEL FLOTANTE INFO (BLINDADO) */
+    #info-flotante { position: fixed; bottom: 20px; right: 20px; background: #0f172a; border-left: 4px solid var(--neon-yellow); color: #e2e8f0; padding: 20px; border-radius: 8px; box-shadow: 0 15px 40px rgba(0,0,0,0.8); max-width: 320px; z-index: 9999; font-size: 0.9em; line-height: 1.5; display: none; }
+    #info-flotante strong { color: var(--neon-yellow); display: block; margin-bottom: 8px; font-size: 1.1em; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 5px; }
+</style>
+</head>
+<body>
+
+<div id="info-flotante"></div>
+
+<div class="dapp-container">
+    <div class="header-bar">
+        <a href="https://alexis10r.github.io/hub/" class="btn-hub">← CENTRAL HUB</a>
+        <h1>MOTOR f1 / f2</h1>
+        <p>CONSOLA DE EXENCIÓN IN VITRO (NOM-177-SSA1)</p>
+    </div>
+
+    <div class="table-container">
+        <table id="matriz-disolucion">
+            <thead>
+                <tr>
+                    <th>Tiempo (min)</th>
+                    <th>% Ref (R<sub>t</sub>) <button type="button" class="btn-help" onclick="window.mostrarInfo('R')">?</button></th>
+                    <th>% Test (T<sub>t</sub>) <button type="button" class="btn-help" onclick="window.mostrarInfo('T')">?</button></th>
+                    <th>|R<sub>t</sub> - T<sub>t</sub>|</th>
+                    <th>(R<sub>t</sub> - T<sub>t</sub>)<sup>2</sup></th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody id="cuerpo-tabla">
+                </tbody>
+        </table>
+    </div>
+
+    <button type="button" class="btn-add-row" onclick="window.agregarFila()">+ Añadir nueva fila a la matriz</button>
+    <button type="button" class="btn-compute" onclick="window.calcularFactores()">COMPUTAR RESULTADOS</button>
+
+    <div class="lcd-results">
+        <div class="factor-box" id="box-f1">
+            <div class="factor-title">Diferencia (f1) <button type="button" class="btn-help" onclick="window.mostrarInfo('f1')">?</button></div>
+            <div class="factor-value" id="val-f1">--</div>
+            <div class="factor-status" id="status-f1">-</div>
+        </div>
+        
+        <div class="factor-box" id="box-f2">
+            <div class="factor-title">Similitud (f2) <button type="button" class="btn-help" onclick="window.mostrarInfo('f2')">?</button></div>
+            <div class="factor-value" id="val-f2">--</div>
+            <div class="factor-status" id="status-f2">-</div>
+        </div>
+
+        <div class="dictamen-panel" id="dictamen-texto">
+            Esperando el ingreso de datos en la matriz para emitir el dictamen.
+        </div>
+    </div>
+</div>
+
+<script>
+    /* VARIABLES GLOBALES */
+    let temporizadorAlerta = null;
+
+    /* FUNCIONES EXPUESTAS DE FORMA GLOBAL (Blindaje) */
+    window.agregarFila = function(tiempoDefecto = "") {
+        const cuerpo = document.getElementById('cuerpo-tabla');
+        const tr = document.createElement('tr');
+        
+        tr.innerHTML = `
+            <td><input type="number" class="input-table" value="${tiempoDefecto}" placeholder="min"></td>
+            <td><input type="number" class="input-table val-r" placeholder="0.0" oninput="window.resetearResultados()"></td>
+            <td><input type="number" class="input-table val-t" placeholder="0.0" oninput="window.resetearResultados()"></td>
+            <td class="auto-calc diff-abs">-</td>
+            <td class="auto-calc err-cuad">-</td>
+            <td><button type="button" class="btn-delete" onclick="window.eliminarFila(this)">×</button></td>
+        `;
+        cuerpo.appendChild(tr);
+        window.resetearResultados();
+    };
+
+    window.eliminarFila = function(btn) {
+        const fila = btn.closest('tr');
+        fila.remove();
+        window.resetearResultados();
+    };
+
+    window.resetearResultados = function() {
+        const filas = document.querySelectorAll('#cuerpo-tabla tr');
+        filas.forEach(fila => {
+            fila.querySelector('.diff-abs').innerText = '-';
+            fila.querySelector('.err-cuad').innerText = '-';
+        });
+
+        document.getElementById('val-f1').innerText = '--';
+        document.getElementById('val-f2').innerText = '--';
+        document.getElementById('status-f1').innerText = '-';
+        document.getElementById('status-f2').innerText = '-';
+        document.getElementById('status-f1').className = 'factor-status';
+        document.getElementById('status-f2').className = 'factor-status';
+        document.getElementById('box-f1').style.borderColor = "var(--border-color)";
+        document.getElementById('box-f2').style.borderColor = "var(--border-color)";
+        document.getElementById('dictamen-texto').innerText = 'Esperando el ingreso de datos en la matriz para emitir el dictamen.';
+    };
+
+    window.calcularFactores = function() {
+        const filas = document.querySelectorAll('#cuerpo-tabla tr');
+        if (filas.length === 0) return;
+
+        let sumaR = 0, sumaDiffAbs = 0, sumaErrCuad = 0;
+        let n = filas.length;
+        let datosValidos = true;
+
+        filas.forEach(fila => {
+            const valR = fila.querySelector('.val-r').value;
+            const valT = fila.querySelector('.val-t').value;
+            
+            if (valR === "" || valT === "") { datosValidos = false; return; }
+            
+            const r = parseFloat(valR);
+            const t = parseFloat(valT);
+
+            if (isNaN(r) || isNaN(t) || r < 0 || r > 100 || t < 0 || t > 100) { datosValidos = false; return; }
+
+            const diff = Math.abs(r - t);
+            const cuad = Math.pow(r - t, 2);
+
+            sumaR += r;
+            sumaDiffAbs += diff;
+            sumaErrCuad += cuad;
+
+            fila.querySelector('.diff-abs').innerText = diff.toFixed(2);
+            fila.querySelector('.err-cuad').innerText = cuad.toFixed(2);
+        });
+
+        if (!datosValidos) {
+            window.mostrarInfo('error');
+            return;
+        }
+
+        let f1 = (sumaR === 0) ? 0 : (sumaDiffAbs / sumaR) * 100;
+        let f2 = 50 * Math.log10(Math.pow(1 + (sumaErrCuad / n), -0.5) * 100);
+
+        document.getElementById('val-f1').innerText = f1.toFixed(2);
+        document.getElementById('val-f2').innerText = f2.toFixed(2);
+
+        const stF1 = document.getElementById('status-f1');
+        const stF2 = document.getElementById('status-f2');
+        const boxF1 = document.getElementById('box-f1');
+        const boxF2 = document.getElementById('box-f2');
+        const dictamen = document.getElementById('dictamen-texto');
+
+        let f1Pasa = f1 >= 0 && f1 <= 15;
+        let f2Pasa = f2 >= 50 && f2 <= 100;
+
+        if (f1Pasa) {
+            stF1.innerText = "CONFORME (0 - 15)";
+            stF1.className = "factor-status pass";
+            boxF1.style.borderColor = "var(--neon-green)";
+        } else {
+            stF1.innerText = "FUERA DE ESPECIFICACIÓN";
+            stF1.className = "factor-status fail";
+            boxF1.style.borderColor = "var(--neon-red)";
+        }
+
+        if (f2Pasa) {
+            stF2.innerText = "CONFORME (50 - 100)";
+            stF2.className = "factor-status pass";
+            boxF2.style.borderColor = "var(--neon-green)";
+        } else {
+            stF2.innerText = "FUERA DE ESPECIFICACIÓN";
+            stF2.className = "factor-status fail";
+            boxF2.style.borderColor = "var(--neon-red)";
+        }
+
+        if (f1Pasa && f2Pasa) {
+            dictamen.innerHTML = `<strong style="color: var(--neon-green);">✓ APROBADO: Equivalencia in vitro sustentada.</strong><br>La diferencia no excede el límite permisible del 5% (f2 = ${f2.toFixed(2)}) y el error acumulado (f1 = ${f1.toFixed(2)}%) se mantiene aceptable. Expediente válido para bioexención regulatoria.`;
+        } else {
+            dictamen.innerHTML = `<strong style="color: var(--neon-red);">🚨 RECHAZADO: Curvas no similares.</strong><br>La velocidad de disolución es estadísticamente diferente. El lote no es candidato a bioexención y requiere análisis de causa raíz o validación in vivo.`;
+        }
+    };
+
+    window.mostrarInfo = function(tipo) {
+        const panel = document.getElementById('info-flotante');
+        const guias = {
+            'R': "<strong>% Referencia (Rt)</strong>Porcentaje acumulado disuelto de la fórmula original o de patente. Ingrese el promedio de 12 unidades.",
+            'T': "<strong>% Test (Tt)</strong>Porcentaje acumulado disuelto de la nueva fórmula, genérico o lote post-aprobación.",
+            'f1': "<strong>Factor Diferencia (f1)</strong>Porcentaje de error acumulado global entre las dos curvas de liberación. NOM-177 dicta que debe estar entre 0% y 15%.",
+            'f2': "<strong>Factor Similitud (f2)</strong>Ecuación logarítmica que evalúa la cercanía geométrica. Castiga duramente los desvíos aislados. NOM-177 dicta que debe estar entre 50 y 100.",
+            'error': "<strong>🚨 Alerta Analítica</strong>No es posible computar. Verifique que todas las filas tengan valores válidos (0 a 100) y que ninguna celda esté vacía."
+        };
+
+        if(guias[tipo]) {
+            panel.innerHTML = guias[tipo];
+            panel.style.display = 'block';
+            
+            if (temporizadorAlerta) clearTimeout(temporizadorAlerta);
+            temporizadorAlerta = setTimeout(() => { panel.style.display = 'none'; }, 6000);
+        }
+    };
+
+    /* INICIALIZACIÓN DIRECTA (Sin depender de DOMContentLoaded) */
+    const tiemposIniciales = [5, 10, 15, 30, 45];
+    tiemposIniciales.forEach(t => window.agregarFila(t));
+
+</script>
+</body>
+</html>
